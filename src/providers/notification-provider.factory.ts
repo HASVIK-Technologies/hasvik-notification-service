@@ -8,6 +8,7 @@ import {
 } from '../mongo/enums';
 
 import { Msg91Provider } from './msg91.provider';
+import { SmtpEmailProvider } from './email/smtp-email.provider';
 import type { NotificationProvider } from '../interfaces/notification-provider.interface';
 
 @Injectable()
@@ -17,8 +18,10 @@ export class NotificationProviderFactory {
   constructor(
     private readonly configService: ConfigService,
     msg91Provider: Msg91Provider,
+    smtpEmailProvider: SmtpEmailProvider,
   ) {
     this.providers.set(msg91Provider.name, msg91Provider);
+    this.providers.set(smtpEmailProvider.name, smtpEmailProvider);
   }
 
   getProviderName(channel: NotificationChannel): NotificationProviderName {
@@ -28,7 +31,7 @@ export class NotificationProviderFactory {
       this.configService.get<string>(configKey) ||
       this.configService.get<string>('NOTIFICATION_DEFAULT_PROVIDER', 'msg91');
 
-    if (!['msg91', 'gupshup', 'twilio'].includes(providerName)) {
+    if (!['msg91', 'gupshup', 'twilio', 'smtp'].includes(providerName)) {
       throw new ServiceUnavailableException(`Unsupported notification provider: ${providerName}`);
     }
 

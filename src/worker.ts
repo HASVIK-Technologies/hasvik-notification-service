@@ -6,6 +6,17 @@ import { NotificationProviderFactory } from './providers/notification-provider.f
 import { MongoService } from './mongo/mongo.service';
 import { NotificationLog } from './mongo/interfaces';
 import { NotificationChannel, NotificationStatus } from './mongo/enums';
+import { loadEmailTemplate } from './providers/email/email-template-loader';
+
+interface DeliveryTemplate {
+  code: string;
+  subject?: string | null;
+  body: string;
+  layout?: string;
+  providerTemplateId?: string | null;
+  requiredVariables: string[];
+}
+
 @Injectable()
 export class DeliveryWorker implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(DeliveryWorker.name);
@@ -54,23 +65,23 @@ export class DeliveryWorker implements OnModuleInit, OnModuleDestroy {
           now.getTime() + this.getPositiveIntegerConfig('NOTIFICATION_LEASE_MS', 120000),
         );
 
-        const filter =  {
-            $or: [
-              {
-                status: NotificationStatus.QUEUED,
-                $or: [{ nextAttemptAt: { $lte: now } }, { nextAttemptAt: null }],
-              },
-              {
-                status: NotificationStatus.RETRY_PENDING,
-                $or: [{ nextAttemptAt: { $lte: now } }, { nextAttemptAt: null }],
-              },
-              {
-                status: NotificationStatus.PROCESSING,
-                $or: [{ leaseUntil: { $lte: now } }, { leaseUntil: null }],
-              },
-            ],
-          };
-          
+        const filter = {
+          $or: [
+            {
+              status: NotificationStatus.QUEUED,
+              $or: [{ nextAttemptAt: { $lte: now } }, { nextAttemptAt: null }],
+            },
+            {
+              status: NotificationStatus.RETRY_PENDING,
+              $or: [{ nextAttemptAt: { $lte: now } }, { nextAttemptAt: null }],
+            },
+            {
+              status: NotificationStatus.PROCESSING,
+              $or: [{ leaseUntil: { $lte: now } }, { leaseUntil: null }],
+            },
+          ],
+        };
+
         const record = await this.mongo.models.notificationLog.findOneAndUpdate(
           filter,
           {
@@ -90,23 +101,16 @@ export class DeliveryWorker implements OnModuleInit, OnModuleDestroy {
   }
   private async process(record: NotificationLog) {
     try {
-      const templates = this.mongo.models.notificationTemplate;
-      const template = await templates
-        .findOne({
-          code: record.templateCode.toUpperCase(),
-          channel: record.channel,
-          isActive: true,
-          $or: [{ tenantId: record.tenantId }, { tenantId: null }],
-        })
-        .sort({ tenantId: -1 })
-        .lean();
-      if (!template)
-        throw new Error('Active notification template not found: ' + record.templateCode);
-      const provider = this.providers.getProvider(record.channel as NotificationChannel);
+      const channel = record.channel as NotificationChannel;
+      const template = await this.getTemplate(record, channel);
+      const provider = this.providers.getProvider(channel);
       const result = await provider.send({
-        channel: record.channel as NotificationChannel,
+        channel,
         recipient: record.recipient,
         templateCode: template.code,
+        subject: template.subject,
+        body: template.body,
+        layout: template.layout,
         providerTemplateId: template.providerTemplateId ?? undefined,
         requiredVariables: template.requiredVariables,
         variables: record.variables,
@@ -146,6 +150,37 @@ export class DeliveryWorker implements OnModuleInit, OnModuleDestroy {
       );
       this.logger.warn(`Notification ${record._id} ${failed ? 'failed' : 'will retry'}`);
     }
+  }
+
+  private async getTemplate(
+    record: NotificationLog,
+    channel: NotificationChannel,
+  ): Promise<DeliveryTemplate> {
+    if (channel === NotificationChannel.EMAIL) {
+      return loadEmailTemplate(record.templateCode);
+    }
+
+    const template = await this.mongo.models.notificationTemplate
+      .findOne({
+        code: record.templateCode.toUpperCase(),
+        channel,
+        isActive: true,
+        $or: [{ tenantId: record.tenantId }, { tenantId: null }],
+      })
+      .sort({ tenantId: -1 })
+      .lean();
+
+    if (!template) {
+      throw new Error('Active notification template not found: ' + record.templateCode);
+    }
+
+    return {
+      code: template.code,
+      subject: template.subject,
+      body: template.body,
+      providerTemplateId: template.providerTemplateId,
+      requiredVariables: template.requiredVariables,
+    };
   }
 
   private getPositiveIntegerConfig(name: string, defaultValue: number): number {
