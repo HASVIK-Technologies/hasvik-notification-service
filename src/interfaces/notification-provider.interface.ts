@@ -6,6 +6,9 @@ export interface SendNotificationInput {
   channel: NotificationChannel;
   recipient: string;
   templateCode: string;
+  subject?: string | null;
+  body?: string | null;
+  layout?: string;
   variables: NotificationVariables;
 
   // Required for MSG91 WhatsApp template delivery

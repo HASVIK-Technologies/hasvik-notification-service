@@ -26,7 +26,6 @@ export class Msg91Provider implements NotificationProvider {
 
   supports(channel: NotificationChannel): boolean {
     return [
-      NotificationChannel.EMAIL,
       NotificationChannel.SMS,
       NotificationChannel.WHATSAPP,
     ].includes(channel);
