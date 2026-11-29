@@ -6,7 +6,7 @@ import {
   DocumentBuilder,
 } from '@nestjs/swagger';
 import { ValidationPipe } from '@nestjs/common';
-import * as bodyParser from 'body-parser';
+//import * as bodyParser from 'body-parser';
 import express from 'express';
 
 const server = express();
@@ -24,20 +24,20 @@ async function bootstrap() {
   );
 
   // Body parser
-  const bodyLimit = process.env.BODY_LIMIT || '5mb';
+  //const bodyLimit = process.env.BODY_LIMIT || '5mb';
 
-  nestApp.use(
-    bodyParser.json({
-      limit: bodyLimit,
-    }),
-  );
+  //nestApp.use(
+  // bodyParser.json({
+  //    limit: bodyLimit,
+  //  }),
+  //);
 
-  nestApp.use(
-    bodyParser.urlencoded({
-      limit: bodyLimit,
-      extended: true,
-    }),
-  );
+  //nestApp.use(
+  //  bodyParser.urlencoded({
+  //    limit: bodyLimit,
+  //    extended: true,
+  //  }),
+  //);
 
   // Validation
   nestApp.useGlobalPipes(

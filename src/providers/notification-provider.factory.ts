@@ -1,11 +1,8 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
-import {
-  CHANNEL_PROVIDER_CONFIG,
-  NotificationProviderName,
-  NotificationChannel,
-} from '../mongo/enums';
+import { NotificationChannel } from '@hasvik-technologies/shared-services/mongo';
+import { CHANNEL_PROVIDER_CONFIG, NotificationProviderName } from '../mongo/enums';
 
 import { Msg91Provider } from './msg91.provider';
 import { SmtpEmailProvider } from './email/smtp-email.provider';

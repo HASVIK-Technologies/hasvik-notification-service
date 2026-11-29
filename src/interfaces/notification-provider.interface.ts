@@ -1,4 +1,4 @@
-import { NotificationChannel, NotificationVariables } from '../mongo/enums';
+import { NotificationChannel, type NotificationVariables } from '@hasvik-technologies/shared-services/mongo';
 
 import { NotificationProviderName } from '../mongo/enums';
 

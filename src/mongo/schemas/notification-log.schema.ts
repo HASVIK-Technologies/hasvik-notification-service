@@ -1,10 +1,7 @@
 import { Schema } from 'mongoose';
 
-import {
-  NotificationCategory,
-  NotificationChannel,
-  NotificationStatus,
-} from '../enums/notification-types.enum';
+import { NotificationCategory, NotificationChannel } from '@hasvik-technologies/shared-services/mongo';
+import { NotificationStatus } from '../enums/notification-status.enum';
 import { NotificationLog } from '../interfaces/notification-log.interface';
 
 export const NotificationLogSchema: Schema<NotificationLog> = new Schema<NotificationLog>(

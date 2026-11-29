@@ -3,9 +3,11 @@ import { ConfigService } from '@nestjs/config';
 import { CronJob } from 'cron';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { NotificationProviderFactory } from './providers/notification-provider.factory';
-import { MongoService } from './mongo/mongo.service';
+import { MongoService } from '@hasvik-technologies/shared-services/mongo';
+import type { MongoModels } from './mongo/mongo.models';
 import { NotificationLog } from './mongo/interfaces';
-import { NotificationChannel, NotificationStatus } from './mongo/enums';
+import { NotificationChannel } from '@hasvik-technologies/shared-services/mongo';
+import { NotificationStatus } from './mongo/enums';
 import { loadEmailTemplate } from './providers/email/email-template-loader';
 
 interface DeliveryTemplate {
@@ -23,7 +25,7 @@ export class DeliveryWorker implements OnModuleInit, OnModuleDestroy {
   private static readonly cronJobName = 'notification-delivery-worker';
   private busy = false;
   constructor(
-    private readonly mongo: MongoService,
+    private readonly mongo: MongoService<MongoModels>,
     private readonly providers: NotificationProviderFactory,
     private readonly config: ConfigService,
     private readonly schedulerRegistry: SchedulerRegistry,

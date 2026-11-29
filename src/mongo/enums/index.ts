@@ -1,2 +1,2 @@
-export * from './notification-types.enum';
+export * from './notification-status.enum';
 export * from './notification-provider.enum';
