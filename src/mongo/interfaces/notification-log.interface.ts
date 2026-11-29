@@ -1,10 +1,6 @@
 import { Types } from 'mongoose';
-import {
-  NotificationCategory,
-  NotificationChannel,
-  NotificationStatus,
-  NotificationVariables,
-} from '../enums';
+import { NotificationCategory, NotificationChannel, type NotificationVariables } from '@hasvik-technologies/shared-services/mongo';
+import { NotificationStatus } from '../enums';
 
 export interface NotificationLog {
   _id: Types.ObjectId;

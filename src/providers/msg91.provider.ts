@@ -15,7 +15,7 @@ import {
   SendNotificationInput,
   SendNotificationResult,
 } from '../interfaces/notification-provider.interface';
-import { NotificationChannel } from '../mongo/enums';
+import { NotificationChannel } from '@hasvik-technologies/shared-services/mongo';
 
 @Injectable()
 export class Msg91Provider implements NotificationProvider {

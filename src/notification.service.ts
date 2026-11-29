@@ -8,13 +8,14 @@ import {
 import { Types } from 'mongoose';
 import { createHash } from 'crypto';
 import { CreateNotificationDto } from './dto/notification.dto';
-import { MongoService } from './mongo/mongo.service';
+import { MongoService } from '@hasvik-technologies/shared-services/mongo';
+import type { MongoModels } from './mongo/mongo.models';
 import { NotificationStatus } from './mongo/enums';
 @Injectable()
 export class NotificationService {
   private readonly logger = new Logger(NotificationService.name);
 
-  constructor(private readonly mongo: MongoService) {}
+  constructor(private readonly mongo: MongoService<MongoModels>) {}
   private hash(dto: CreateNotificationDto) {
     return createHash('sha256')
       .update(

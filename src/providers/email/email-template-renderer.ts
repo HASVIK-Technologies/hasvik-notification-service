@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import * as Handlebars from 'handlebars';
 
-import { NotificationVariables } from '../../mongo/enums';
+import { type NotificationVariables } from '@hasvik-technologies/shared-services/mongo';
 
 export function validateEmailRecipient(recipient: string): string {
   const email = recipient.trim();
