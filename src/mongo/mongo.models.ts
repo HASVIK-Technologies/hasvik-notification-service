@@ -1,4 +1,4 @@
-import mongoose, { Model } from 'mongoose';
+import type { Connection, Model } from 'mongoose';
 import { NotificationLogSchema, NotificationTemplateSchema } from './schemas';
 import type { NotificationLog, NotificationTemplate } from './interfaces';
 
@@ -6,12 +6,12 @@ export class MongoModels {
   readonly notificationLog: Model<NotificationLog>;
   readonly notificationTemplate: Model<NotificationTemplate>;
 
-  constructor() {
+  constructor(connection: Connection) {
     this.notificationLog =
-      mongoose.models.NotificationLog ??
-      mongoose.model<NotificationLog>('NotificationLog', NotificationLogSchema);
+      connection.models.NotificationLog ??
+      connection.model<NotificationLog>('NotificationLog', NotificationLogSchema);
     this.notificationTemplate =
-      mongoose.models.NotificationTemplate ??
-      mongoose.model<NotificationTemplate>('NotificationTemplate', NotificationTemplateSchema);
+      connection.models.NotificationTemplate ??
+      connection.model<NotificationTemplate>('NotificationTemplate', NotificationTemplateSchema);
   }
 }

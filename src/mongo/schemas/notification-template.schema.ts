@@ -1,6 +1,6 @@
 import { Schema } from 'mongoose';
 
-import { NotificationCategory, NotificationChannel } from '../enums';
+import { NotificationCategory, NotificationChannel } from '@hasvik-technologies/shared-services/mongo';
 
 import { NotificationTemplate } from '../interfaces/notification-template.interface';
 

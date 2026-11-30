@@ -1,10 +1,7 @@
 import { Schema } from 'mongoose';
 
-import {
-  NotificationCategory,
-  NotificationChannel,
-  NotificationStatus,
-} from '../enums/notification-types.enum';
+import { NotificationDeliveryMode, NotificationCategory, NotificationChannel } from '@hasvik-technologies/shared-services/mongo';
+import { NotificationStatus } from '../enums/notification-status.enum';
 import { NotificationLog } from '../interfaces/notification-log.interface';
 
 export const NotificationLogSchema: Schema<NotificationLog> = new Schema<NotificationLog>(
@@ -123,6 +120,8 @@ NotificationLogSchema.index({
 });
 // Additional internal delivery bookkeeping. Original fields and indexes remain unchanged.
 NotificationLogSchema.add({
+  deliveryMode: { type: String, enum: Object.values(NotificationDeliveryMode), default: NotificationDeliveryMode.SCHEDULED },
+  leaseToken: { type: String },
   sourceService: { type: String, default: 'crm' },
   nextAttemptAt: { type: Date, default: Date.now },
   leaseUntil: { type: Date, default: null },

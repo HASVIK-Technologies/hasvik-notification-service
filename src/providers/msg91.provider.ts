@@ -15,7 +15,7 @@ import {
   SendNotificationInput,
   SendNotificationResult,
 } from '../interfaces/notification-provider.interface';
-import { NotificationChannel } from '../mongo/enums';
+import { NotificationChannel } from '@hasvik-technologies/shared-services/mongo';
 
 @Injectable()
 export class Msg91Provider implements NotificationProvider {
@@ -26,7 +26,6 @@ export class Msg91Provider implements NotificationProvider {
 
   supports(channel: NotificationChannel): boolean {
     return [
-      NotificationChannel.EMAIL,
       NotificationChannel.SMS,
       NotificationChannel.WHATSAPP,
     ].includes(channel);

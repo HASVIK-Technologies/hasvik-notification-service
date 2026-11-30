@@ -1,4 +1,4 @@
-import { NotificationChannel, NotificationVariables } from '../mongo/enums';
+import { NotificationChannel, type NotificationVariables } from '@hasvik-technologies/shared-services/mongo';
 
 import { NotificationProviderName } from '../mongo/enums';
 
@@ -6,6 +6,9 @@ export interface SendNotificationInput {
   channel: NotificationChannel;
   recipient: string;
   templateCode: string;
+  subject?: string | null;
+  body?: string | null;
+  layout?: string;
   variables: NotificationVariables;
 
   // Required for MSG91 WhatsApp template delivery

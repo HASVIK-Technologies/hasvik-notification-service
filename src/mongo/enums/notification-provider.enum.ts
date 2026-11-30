@@ -1,6 +1,6 @@
-import { NotificationChannel } from './notification-types.enum';
+import { NotificationChannel } from '@hasvik-technologies/shared-services/mongo';
 
-export type NotificationProviderName = 'msg91' | 'gupshup' | 'twilio';
+export type NotificationProviderName = 'msg91' | 'gupshup' | 'twilio' | 'smtp';
 
 export const CHANNEL_PROVIDER_CONFIG: Record<NotificationChannel, string> = {
   [NotificationChannel.EMAIL]: 'NOTIFICATION_EMAIL_PROVIDER',

@@ -1,0 +1,72 @@
+{
+  "immediateEmail": {
+    "tenantId": "665f1a2b3c4d5e6f7890abcd",
+    "channel": "email",
+    "category": "transactional",
+    "recipient": "customer@example.com",
+    "templateCode": "WELCOME",
+    "variables": {
+      "customerName": "Customer",
+      "appName": "HASVIK CRM"
+    },
+    "idempotencyKey": "welcome-example-001",
+    "deliveryMode": "immediate"
+  },
+  "scheduledEmail": {
+    "tenantId": "665f1a2b3c4d5e6f7890abcd",
+    "channel": "email",
+    "category": "transactional",
+    "recipient": "customer@example.com",
+    "templateCode": "WELCOME",
+    "variables": {
+      "customerName": "Customer",
+      "appName": "HASVIK CRM"
+    },
+    "idempotencyKey": "welcome-example-002",
+    "deliveryMode": "scheduled",
+    "scheduledAt": "2026-12-01T04:30:00Z"
+  },
+  "immediateWhatsApp": {
+    "tenantId": "665f1a2b3c4d5e6f7890abcd",
+    "channel": "whatsapp",
+    "category": "reminder",
+    "recipient": "919000000000",
+    "templateCode": "BUSINESS_FOLLOWUP_WITH_IMAGE",
+    "variables": {
+      "headerImageUrl": "https://example.com/reminder.jpg",
+      "customerName": "Customer",
+      "businessName": "HASVIK Tech",
+      "businessDisplayName": "ABC Technologies",
+      "contactPerson": "Contact",
+      "phoneNumber": "919000000000",
+      "followUpDate": "01 Dec 2026",
+      "followUpTime": "10:00 AM",
+      "purpose": "Follow-up",
+      "assignedTo": "Employee"
+    },
+    "idempotencyKey": "wa-example-001",
+    "deliveryMode": "immediate"
+  },
+  "scheduledWhatsApp": {
+    "tenantId": "665f1a2b3c4d5e6f7890abcd",
+    "channel": "whatsapp",
+    "category": "reminder",
+    "recipient": "919000000000",
+    "templateCode": "BUSINESS_FOLLOWUP_WITH_IMAGE",
+    "variables": {
+      "headerImageUrl": "https://example.com/reminder.jpg",
+      "customerName": "Customer",
+      "businessName": "HASVIK Tech",
+      "businessDisplayName": "ABC Technologies",
+      "contactPerson": "Contact",
+      "phoneNumber": "919000000000",
+      "followUpDate": "01 Dec 2026",
+      "followUpTime": "10:00 AM",
+      "purpose": "Follow-up",
+      "assignedTo": "Employee"
+    },
+    "idempotencyKey": "wa-example-002",
+    "deliveryMode": "scheduled",
+    "scheduledAt": "2026-12-01T04:30:00Z"
+  }
+}
