@@ -1,0 +1,1 @@
+module.exports = { testEnvironment: 'node', testMatch: ['<rootDir>/test/**/*.spec.ts'], transform: { '^.+\\.ts$': ['ts-jest', { tsconfig: { module: 'Node16', moduleResolution: 'Node16', isolatedModules: true, experimentalDecorators: true, emitDecoratorMetadata: true, esModuleInterop: true } }] } };
