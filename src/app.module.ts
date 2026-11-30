@@ -7,7 +7,7 @@ import { NotificationModule } from './notification.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, envFilePath: '.env' }),
+    ConfigModule.forRoot({ isGlobal: true, envFilePath: process.env.STAGE === 'local' ? ['.env.local', '.env'] : ['.env'] }),
     ScheduleModule.forRoot(),
     MongoModule.forRootAsync<MongoModels>({
       imports: [ConfigModule],

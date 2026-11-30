@@ -8,14 +8,15 @@ import {
 import { Types } from 'mongoose';
 import { createHash } from 'crypto';
 import { CreateNotificationDto } from './dto/notification.dto';
-import { MongoService } from '@hasvik-technologies/shared-services/mongo';
+import { NotificationProcessor } from './notification-processor.service';
+import { NotificationDeliveryMode, MongoService } from '@hasvik-technologies/shared-services/mongo';
 import type { MongoModels } from './mongo/mongo.models';
 import { NotificationStatus } from './mongo/enums';
 @Injectable()
 export class NotificationService {
   private readonly logger = new Logger(NotificationService.name);
 
-  constructor(private readonly mongo: MongoService<MongoModels>) {}
+  constructor(private readonly mongo: MongoService<MongoModels>, private readonly processor: NotificationProcessor) {}
   private hash(dto: CreateNotificationDto) {
     return createHash('sha256')
       .update(
@@ -27,11 +28,15 @@ export class NotificationService {
           templateCode: dto.templateCode,
           variables: dto.variables || {},
           scheduledAt: dto.scheduledAt || null,
+          ...(dto.deliveryMode === NotificationDeliveryMode.IMMEDIATE ? { deliveryMode: dto.deliveryMode } : {}),
         }),
       )
       .digest('hex');
   }
   async create(dto: CreateNotificationDto) {
+    const mode = dto.deliveryMode ?? NotificationDeliveryMode.SCHEDULED;
+    if (dto.scheduledAt != null && (!dto.scheduledAt || !Number.isFinite(Date.parse(dto.scheduledAt)))) throw new BadRequestException('Invalid scheduledAt');
+    if (mode === NotificationDeliveryMode.IMMEDIATE && dto.scheduledAt != null) throw new BadRequestException('Immediate delivery cannot specify scheduledAt');
     const hash = this.hash(dto);
     const key = {
       tenantId: new Types.ObjectId(dto.tenantId),
@@ -48,14 +53,20 @@ export class NotificationService {
     try {
       const record = await this.mongo.models.notificationLog.create({
         ...dto,
+        deliveryMode: mode,
         ...key,
-        provider: 'msg91',
+        provider: dto.channel === 'email' ? 'smtp' : 'msg91',
         payloadHash: hash,
         status: NotificationStatus.QUEUED,
         nextAttemptAt: dto.scheduledAt ? new Date(dto.scheduledAt) : new Date(),
         scheduledAt: dto.scheduledAt ? new Date(dto.scheduledAt) : new Date(),
       });
       this.logger.log(`Notification ${record._id} queued`);
+      if (mode === NotificationDeliveryMode.IMMEDIATE) {
+        await this.processor.processNext(String(record._id));
+        const latest = await this.mongo.models.notificationLog.findById(record._id).lean();
+        return { id: String(record._id), status: latest?.status ?? NotificationStatus.QUEUED, duplicate: false };
+      }
       return { id: String(record._id), status: NotificationStatus.QUEUED, duplicate: false };
     } catch (e) {
       if ((e as { code?: number }).code === 11000) {
@@ -71,6 +82,7 @@ export class NotificationService {
     const results = [];
     for (let i = 0; i < items.length; i++) {
       try {
+        if (items[i].deliveryMode === NotificationDeliveryMode.IMMEDIATE) throw new BadRequestException('Immediate delivery requires the individual endpoint');
         results.push({ index: i, ok: true, ...(await this.create(items[i])) });
       } catch (e) {
         results.push({ index: i, ok: false, error: e instanceof Error ? e.message : String(e) });
