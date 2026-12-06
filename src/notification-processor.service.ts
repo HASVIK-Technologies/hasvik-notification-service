@@ -84,7 +84,7 @@ export class NotificationProcessor {
       const channel = record.channel as NotificationChannel;
       if (channel === NotificationChannel.PUSH) {
         const v=record.variables ?? {};
-        const result=await this.push.deliver(String(record.tenantId),record.recipient,String(record._id),String(v.title??'CRM notification').slice(0,120),String(v.body??'New notification').slice(0,500),'/follow-ups');
+        const result=await this.push.deliver(String(record.tenantId),record.recipient,String(record._id),String(v.title??'CRM notification').slice(0,120),String(v.body??'New notification').slice(0,500),String(v.actionUrl??''),String(v.businessName??'').slice(0,250),record.templateCode);
         await this.mongo.models.notificationLog.updateOne({_id:record._id,status:NotificationStatus.PROCESSING,leaseToken:record.leaseToken},{$set:{status:NotificationStatus.ACCEPTED,provider:'firebase',providerMessageId:result,processedAt:new Date()},$unset:{leaseUntil:1,leaseToken:1}});return;
       }
       const template = await this.getTemplate(record, channel);
@@ -127,10 +127,7 @@ export class NotificationProcessor {
         {
           $set: {
             status: failed ? NotificationStatus.FAILED : NotificationStatus.RETRY_PENDING,
-            //lastError: e instanceof Error ? e.name : 'DeliveryError',
-            lastError: e instanceof Error
-            ? e.message
-            : String(e),
+            lastError: e instanceof Error ? e.name : 'DeliveryError',
             nextAttemptAt: new Date(Date.now() + delay),
             processedAt: new Date(),
           },
@@ -138,7 +135,6 @@ export class NotificationProcessor {
         },
       );
       this.logger.warn(`Notification ${record._id} ${failed ? 'failed' : 'will retry'}`);
-      this.logger.error(`Notification ${record._id} delivery failed`, e instanceof Error ? e.stack : String(e));
     } finally { clearInterval(heartbeat); }
   }
 
