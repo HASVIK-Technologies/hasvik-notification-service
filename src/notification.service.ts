@@ -34,6 +34,7 @@ export class NotificationService {
       .digest('hex');
   }
   async create(dto: CreateNotificationDto) {
+    if(dto.channel === 'push' && (!Types.ObjectId.isValid(dto.recipient) || process.env.CB_PUSH !== 'false')) throw new BadRequestException('Push disabled or invalid user recipient');
     const mode = dto.deliveryMode ?? NotificationDeliveryMode.SCHEDULED;
     if (dto.scheduledAt != null && (!dto.scheduledAt || !Number.isFinite(Date.parse(dto.scheduledAt)))) throw new BadRequestException('Invalid scheduledAt');
     if (mode === NotificationDeliveryMode.IMMEDIATE && dto.scheduledAt != null) throw new BadRequestException('Immediate delivery cannot specify scheduledAt');
@@ -55,7 +56,7 @@ export class NotificationService {
         ...dto,
         deliveryMode: mode,
         ...key,
-        provider: dto.channel === 'email' ? 'smtp' : 'msg91',
+        provider: dto.channel === 'push' ? 'firebase' : dto.channel === 'email' ? 'smtp' : 'msg91',
         payloadHash: hash,
         status: NotificationStatus.QUEUED,
         nextAttemptAt: dto.scheduledAt ? new Date(dto.scheduledAt) : new Date(),
