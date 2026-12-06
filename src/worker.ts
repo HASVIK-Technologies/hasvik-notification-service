@@ -17,6 +17,7 @@ export class DeliveryWorker implements OnApplicationBootstrap, OnModuleDestroy {
   onApplicationBootstrap() {
     if (this.config.get<string>('NOTIFICATION_WORKER_ENABLED', 'true') === 'false') return;
 
+    if (this.config.get('NOTIFICATION_WORKER_MODE', process.env.VERCEL ? 'HTTP' : 'CRON') !== 'CRON') return;
     const cronExpression = this.config.get<string>('NOTIFICATION_WORKER_CRON', '0 */2 * * * *');
     const job = CronJob.from({
       cronTime: cronExpression,
@@ -34,7 +35,9 @@ export class DeliveryWorker implements OnApplicationBootstrap, OnModuleDestroy {
       this.schedulerRegistry.deleteCronJob(DeliveryWorker.cronJobName);
     }
   }
-  async tick() {
+  async tick(throwOnError = false) {
+    if(this.config.get('NOTIFICATION_WORKER_ENABLED','true')==='false') return;
+    const deadline=Date.now()+15000;
     this.logger.log('Processing notification delivery');
     if (this.busy) return;
     if (this.config.get<string>('NOTIFICATION_DELIVERY_ENABLED') !== 'true') {
@@ -45,11 +48,12 @@ export class DeliveryWorker implements OnApplicationBootstrap, OnModuleDestroy {
     this.busy = true;
     try {
       const batchMax = this.getPositiveIntegerConfig('NOTIFICATION_BATCH_MAX', 100);
-      for (let n = 0; n < batchMax; n++) {
+      for (let n = 0; n < batchMax && Date.now()<deadline; n++) {
         if (!(await this.processor.processNext())) break;
       }
     } catch (e) {
       this.logger.error('Worker tick failed', e instanceof Error ? e.stack : String(e));
+      if(throwOnError) throw e;
     } finally {
       this.busy = false;
     }
