@@ -8,6 +8,7 @@ import { NotificationChannel } from '@hasvik-technologies/shared-services/mongo'
 import { NotificationStatus } from './mongo/enums';
 import { loadEmailTemplate } from './providers/email/email-template-loader';
 
+import { PushService } from './push/push.service';
 interface DeliveryTemplate {
   code: string;
   subject?: string | null;
@@ -21,7 +22,7 @@ import { randomUUID } from 'crypto';
 @Injectable()
 export class NotificationProcessor {
   private readonly logger = new Logger(NotificationProcessor.name);
-  constructor(private readonly mongo: MongoService<MongoModels>, private readonly providers: NotificationProviderFactory, private readonly config: ConfigService) {}
+  constructor(private readonly mongo: MongoService<MongoModels>, private readonly providers: NotificationProviderFactory, private readonly config: ConfigService, private readonly push: PushService) {}
   async processNext(id?: string): Promise<boolean> {
     if (this.config.get<string>('NOTIFICATION_DELIVERY_ENABLED') !== 'true') return false;
     const record = await this.claim(id);
@@ -36,7 +37,7 @@ export class NotificationProcessor {
         );
 
         const disabledChannels = Object.values(NotificationChannel).filter(channel =>
-          this.config.get<string>(`CB_${channel.toUpperCase()}`)?.trim().toLowerCase() === 'true');
+          this.config.get<string>(`CB_${channel.toUpperCase()}`)?.trim().toLowerCase() === 'true' || (channel===NotificationChannel.PUSH && this.config.get<string>('CB_PUSH')!=='false'));
         const filter = {
           channel: { $nin: disabledChannels },
           ...(id ? { _id: id } : {}),
@@ -81,6 +82,11 @@ export class NotificationProcessor {
         return;
       }
       const channel = record.channel as NotificationChannel;
+      if (channel === NotificationChannel.PUSH) {
+        const v=record.variables ?? {};
+        const result=await this.push.deliver(String(record.tenantId),record.recipient,String(record._id),String(v.title??'CRM notification').slice(0,120),String(v.body??'New notification').slice(0,500),'/follow-ups');
+        await this.mongo.models.notificationLog.updateOne({_id:record._id,status:NotificationStatus.PROCESSING,leaseToken:record.leaseToken},{$set:{status:NotificationStatus.ACCEPTED,provider:'firebase',providerMessageId:result,processedAt:new Date()},$unset:{leaseUntil:1,leaseToken:1}});return;
+      }
       const template = await this.getTemplate(record, channel);
       const provider = this.providers.getProvider(channel);
       const result = await provider.send({
@@ -121,7 +127,10 @@ export class NotificationProcessor {
         {
           $set: {
             status: failed ? NotificationStatus.FAILED : NotificationStatus.RETRY_PENDING,
-            lastError: e instanceof Error ? e.name : 'DeliveryError',
+            //lastError: e instanceof Error ? e.name : 'DeliveryError',
+            lastError: e instanceof Error
+            ? e.message
+            : String(e),
             nextAttemptAt: new Date(Date.now() + delay),
             processedAt: new Date(),
           },
@@ -129,6 +138,7 @@ export class NotificationProcessor {
         },
       );
       this.logger.warn(`Notification ${record._id} ${failed ? 'failed' : 'will retry'}`);
+      this.logger.error(`Notification ${record._id} delivery failed`, e instanceof Error ? e.stack : String(e));
     } finally { clearInterval(heartbeat); }
   }
 
